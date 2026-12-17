@@ -92,10 +92,8 @@ Data seed membuat dua akun:
 | `admin@inventaris.test` | `admingudang` | admin |
 | `staf@inventaris.test` | `stafgudang` | staf |
 
-> Database sudah dijalankan `migrate:fresh --seed`, jadi password di atas persis
-> sama dengan yang ada di `DatabaseSeeder.php`. Docblock di baris 15 seeder itu
-> masih menulis `"password"` untuk keduanya — itu komentarnya yang keliru, bukan
-> nilai yang dipakai kodenya.
+> Password di atas persis sama dengan yang ada di `DatabaseSeeder.php`. Dua akun
+> ini hanya untuk development — ganti passwordnya sebelum dipakai sungguhan.
 
 ### 2.5 Build untuk produksi
 

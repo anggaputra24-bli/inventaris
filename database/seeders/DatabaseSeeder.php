@@ -12,9 +12,13 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * Data contoh untuk development.
-     * Akun login (password untuk keduanya: "password"):
-     *   admin@inventaris.test  -> role admin
-     *   staf@inventaris.test   -> role staf
+     *
+     * Akun login yang dibuat (password berbeda untuk tiap akun):
+     *   admin@inventaris.test / admingudang  -> role admin
+     *   staf@inventaris.test  / stafgudang   -> role staf
+     *
+     * Kalau password di bawah diubah, perbarui juga tabel akun di
+     * DOKUMENTASI.md bagian 2.4.
      */
     public function run(): void
     {
