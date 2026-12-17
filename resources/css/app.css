@@ -1,0 +1,277 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+[x-cloak] { display: none !important; }
+
+/* =========================================================================
+   TOKEN ANIMASI
+   Satu sumber kebenaran untuk durasi & easing, supaya gerakan di seluruh
+   halaman terasa berasal dari sistem yang sama.
+   ========================================================================= */
+:root {
+    /* Durasi — interaksi umum dijaga di rentang 200–400ms */
+    --dur-fast: 180ms;   /* micro-feedback: tekan tombol, ikon */
+    --dur-base: 260ms;   /* default: hover, perubahan state */
+    --dur-slow: 380ms;   /* kemunculan konten, reveal */
+    --dur-count: 900ms;  /* count-up angka (bukan interaksi, boleh lebih lama) */
+
+    /* Easing — deselerasi natural, tanpa pantulan/overshoot */
+    --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+    --ease-in-out-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Jeda antar item pada stagger */
+    --stagger-step: 45ms;
+}
+
+/* =========================================================================
+   KEYFRAMES
+   ========================================================================= */
+@keyframes a-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@keyframes a-fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes a-fade-scale {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes a-shimmer {
+    from { background-position: -160% 0; }
+    to   { background-position: 160% 0; }
+}
+
+@keyframes a-vt-out {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+
+@keyframes a-vt-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+@layer components {
+    /* Label kecil huruf kapital, seperti "QUICK ACCESS" / "NAME" di desain */
+    .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400; }
+    .section-title { @apply text-sm font-semibold uppercase tracking-[0.16em] text-slate-700; }
+
+    .panel { @apply bg-white rounded-2xl border border-slate-100 shadow-[0_8px_24px_-12px_rgba(30,64,140,0.18)]; }
+
+    .field {
+        @apply block w-full rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder-slate-400
+               focus:border-brand-500 focus:bg-white focus:ring-brand-500;
+        transition: border-color var(--dur-base) var(--ease-soft),
+                    background-color var(--dur-base) var(--ease-soft),
+                    box-shadow var(--dur-base) var(--ease-soft);
+    }
+
+    /*
+     * Semua properti .btn ditulis sebagai utility di dalam @apply, bukan sebagai
+     * deklarasi CSS mentah. Alasannya: .btn tidak pernah dipakai langsung di markup
+     * (yang dipakai .btn-primary, .btn-in, dst), jadi aturan .btn sendiri akan
+     * dibuang Tailwind — dan `@apply btn` hanya mewarisi utility, bukan deklarasi
+     * mentah. Lewat utility, hover-lift ikut terbawa ke semua varian.
+     *
+     * `transition` memakai durasi & easing default dari tailwind.config.js
+     * (260ms, cubic-bezier(0.22, 0.61, 0.36, 1)).
+     */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium
+               transition focus:outline-none focus:ring-2 focus:ring-offset-2
+               hover:-translate-y-px active:translate-y-0 active:scale-[0.985]
+               disabled:opacity-50 disabled:hover:translate-y-0 disabled:active:scale-100;
+    }
+
+    .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500; }
+    .btn-soft    { @apply btn bg-brand-50 text-brand-700 hover:bg-brand-100 focus:ring-brand-300; }
+    .btn-ghost   { @apply btn bg-slate-100 text-slate-600 hover:bg-slate-200 focus:ring-slate-300; }
+    .btn-in      { @apply btn bg-emerald-500 text-white hover:bg-emerald-600 focus:ring-emerald-400; }
+    .btn-out     { @apply btn bg-orange-500 text-white hover:bg-orange-600 focus:ring-orange-400; }
+    .btn-danger  { @apply btn bg-red-50 text-red-600 hover:bg-red-100 focus:ring-red-300; }
+
+    /* Tombol ikon kotak abu-abu di pojok kanan judul halaman */
+    .icon-btn {
+        @apply inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500
+               hover:bg-brand-50 hover:text-brand-600;
+        transition: background-color var(--dur-base) var(--ease-soft),
+                    color var(--dur-base) var(--ease-soft),
+                    transform var(--dur-fast) var(--ease-soft);
+    }
+    .icon-btn:hover { transform: translateY(-1px); }
+    .icon-btn:active { transform: translateY(0) scale(0.96); }
+
+    .data-table { @apply min-w-full text-sm; }
+    .data-table thead th { @apply eyebrow whitespace-nowrap px-4 pb-3 text-left font-semibold; }
+    .data-table tbody tr {
+        @apply border-t border-slate-100 hover:bg-brand-50/70;
+        transition: background-color var(--dur-base) var(--ease-soft);
+    }
+    .data-table tbody td { @apply whitespace-nowrap px-4 py-3.5 text-slate-600; }
+
+    /* -----------------------------------------------------------------
+       Card Lift — untuk kartu kategori / akses cepat / aktivitas
+       Hanya transform + shadow, warna kartu tidak disentuh.
+       ----------------------------------------------------------------- */
+    .card-lift {
+        transition: transform var(--dur-base) var(--ease-soft),
+                    box-shadow var(--dur-base) var(--ease-soft);
+        will-change: transform;
+    }
+    .card-lift:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 18px 32px -16px rgba(30, 64, 140, 0.35);
+    }
+    .card-lift:active { transform: translateY(-2px); }
+
+    /* -----------------------------------------------------------------
+       Sidebar — Active State Transition
+       Bar aksen kiri yang tumbuh saat item jadi aktif.
+       ----------------------------------------------------------------- */
+    .nav-link {
+        @apply relative flex items-center gap-4 rounded-xl px-3 py-2.5 text-sm;
+        transition: background-color var(--dur-base) var(--ease-soft),
+                    color var(--dur-base) var(--ease-soft),
+                    padding-inline-start var(--dur-base) var(--ease-soft);
+    }
+    .nav-link::before {
+        content: '';
+        @apply absolute left-0 top-1/2 h-5 w-[3px] rounded-full bg-white;
+        transform: translateY(-50%) scaleY(0);
+        transform-origin: center;
+        opacity: 0;
+        transition: transform var(--dur-base) var(--ease-soft),
+                    opacity var(--dur-base) var(--ease-soft);
+    }
+    .nav-link.is-active::before { transform: translateY(-50%) scaleY(1); opacity: 1; }
+    .nav-link.is-active { padding-inline-start: 1rem; }
+    .nav-link:not(.is-active):hover { padding-inline-start: 0.9rem; }
+    .nav-link .nav-icon { transition: transform var(--dur-base) var(--ease-soft); }
+    .nav-link:hover .nav-icon { transform: translateX(2px); }
+
+    /* -----------------------------------------------------------------
+       Skeleton Loading
+       ----------------------------------------------------------------- */
+    .skeleton {
+        @apply rounded-lg bg-slate-100;
+        background-image: linear-gradient(
+            90deg,
+            theme('colors.slate.100') 0%,
+            theme('colors.slate.200') 45%,
+            theme('colors.slate.100') 90%
+        );
+        background-size: 220% 100%;
+        animation: a-shimmer 1.3s var(--ease-in-out-soft) infinite;
+    }
+    .skeleton-line { @apply skeleton h-3.5 w-full; }
+    .skeleton-circle { @apply skeleton rounded-full; }
+
+    /* Lapisan skeleton yang menimpa area konten saat navigasi lambat.
+       Harus SOLID: kalau tembus pandang, teks tabel lama terbaca di baliknya
+       dan hasilnya terlihat seperti bug, bukan loading state. */
+    .skeleton-overlay {
+        @apply absolute inset-0 z-20 rounded-2xl bg-white p-4;
+        animation: a-fade-in var(--dur-base) var(--ease-soft) both;
+    }
+
+    /* Progress bar yang terisi halus (dipakai di sidebar & detail barang) */
+    .bar-fill {
+        transition: width var(--dur-slow) var(--ease-soft);
+    }
+}
+
+@layer utilities {
+    /* Animasi masuk sekali jalan */
+    .anim-fade-in    { animation: a-fade-in var(--dur-slow) var(--ease-soft) both; }
+    .anim-fade-up    { animation: a-fade-up var(--dur-slow) var(--ease-soft) both; }
+    .anim-fade-scale { animation: a-fade-scale var(--dur-slow) var(--ease-soft) both; }
+
+    /* Delay bertingkat untuk komposisi manual */
+    .anim-delay-1 { animation-delay: 60ms; }
+    .anim-delay-2 { animation-delay: 120ms; }
+    .anim-delay-3 { animation-delay: 180ms; }
+    .anim-delay-4 { animation-delay: 240ms; }
+}
+
+/* =========================================================================
+   PAGE TRANSITION
+   Browser dengan View Transitions API mendapat cross-fade asli antarhalaman.
+   Browser lain tetap mendapat fade-in konten saat halaman dimuat (.page-enter),
+   jadi tidak ada yang melihat perpindahan yang "kaku".
+   ========================================================================= */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root) {
+    animation: a-vt-out var(--dur-fast) var(--ease-in-out-soft) both;
+}
+::view-transition-new(root) {
+    animation: a-vt-in var(--dur-base) var(--ease-soft) both;
+}
+
+/* Fade-in konten saat halaman dimuat — berlaku di semua browser. */
+html.js-anim .page-enter {
+    animation: a-fade-in var(--dur-slow) var(--ease-soft) both;
+}
+
+/* =========================================================================
+   SCROLL REVEAL & STAGGER
+   State tersembunyi hanya dipasang kalau <html> punya kelas .js-anim, yang
+   ditambahkan oleh skrip inline di <head>. Tanpa JS — atau saat pengguna
+   meminta Reduce Motion — kelas itu tidak pernah ada, sehingga konten
+   langsung tampil penuh. Tidak ada risiko halaman kosong.
+   ========================================================================= */
+html.js-anim [data-reveal] {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity var(--dur-slow) var(--ease-soft),
+                transform var(--dur-slow) var(--ease-soft);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+
+html.js-anim [data-reveal].is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Baris tabel: reveal tanpa transform supaya layout tabel tidak bergeser. */
+html.js-anim tr[data-reveal] { transform: none; }
+
+/* =========================================================================
+   REDUCE MOTION
+   Hormati pengaturan sistem pengguna. Animasi dimatikan, tetapi hasil akhirnya
+   (opacity 1, posisi normal) tetap tercapai — tidak ada konten yang hilang.
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    [data-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+
+    .btn:hover,
+    .btn-primary:hover, .btn-soft:hover, .btn-ghost:hover,
+    .btn-in:hover, .btn-out:hover, .btn-danger:hover,
+    .icon-btn:hover,
+    .card-lift:hover,
+    .nav-link:hover .nav-icon {
+        transform: none !important;
+    }
+
+    .skeleton { animation: none !important; background-image: none; }
+}
