@@ -380,16 +380,17 @@ Cara kerjanya ada di `resources/js/live-search.js`:
 5. Permintaan lama dibatalkan (`AbortController`) supaya balasan yang datang
    terlambat tidak menimpa hasil yang lebih baru.
 
-Kotak cari di header ikut hidup di halaman ini dan nilainya dicerminkan dengan
-kolom filter. URL tetap dibangun dari form filter, bukan dari kotak header —
-kalau sebaliknya, mengetik di header akan diam-diam membuang filter kategori
-yang sedang aktif, karena form header hanya memuat `q`.
+**Kotak cari di header.** Layout punya kotak "Cari barang..." di bar atas yang
+muncul di semua halaman sebagai pintasan menuju daftar barang. Di halaman Daftar
+Barang sendiri kotak itu disembunyikan (`@unless (request()->routeIs('items.index'))`),
+karena di sana sudah ada kolom Cari pada baris filter dengan tujuan dan parameter
+yang sama persis — menampilkan keduanya hanya menduplikasi kontrol yang sama.
+Logo tetap di kiri dan ikon kanan tetap dipaksa ke kanan oleh `ms-auto`, jadi
+tidak ada elemen header lain yang bergeser.
 
 Ini peningkatan bertahap: form tetap form GET biasa. Kalau JavaScript mati atau
 `fetch` gagal (offline, sesi habis), kode jatuh kembali ke submit biasa sehingga
-tombol Terapkan bekerja persis seperti sebelumnya. Di halaman selain Daftar
-Barang, `[data-search-results]` tidak ada sehingga kotak cari header kembali
-menjadi form GET yang mengarah ke daftar barang.
+tombol Terapkan bekerja persis seperti sebelumnya.
 
 ### 7.3 Tambah Barang (`ItemController@store`)
 

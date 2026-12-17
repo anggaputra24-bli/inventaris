@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------ *
  * PENCARIAN LANGSUNG (live search)
  * ------------------------------------------------------------------ *
- * Khusus kolom "Cari" di halaman Barang: hasil diperbarui sambil mengetik,
- * tanpa menekan Terapkan dan tanpa memuat ulang halaman.
+ * Khusus kolom "Cari" di baris filter halaman Barang: hasil diperbarui sambil
+ * mengetik, tanpa menekan Terapkan dan tanpa memuat ulang halaman.
  *
  * Prinsip yang dipegang:
  *
@@ -66,19 +66,11 @@ function init() {
     const region = document.querySelector('[data-search-results]');
     if (!form || !region) return;
 
-    const utama = form.querySelector('input[name="q"]');
-    if (!utama) return;
-
-    // Kotak cari header ikut hidup di halaman ini. Di halaman lain
-    // [data-search-results] tidak ada, init berhenti di atas, dan kotak itu
-    // kembali jadi form GET biasa yang mengarah ke daftar barang.
-    const kotak = [
-        utama,
-        ...document.querySelectorAll('form[data-live-search-input] input[name="q"]'),
-    ];
+    const input = form.querySelector('input[name="q"]');
+    if (!input) return;
 
     // Saran autofill browser menutupi hasil yang justru sedang diperbarui.
-    kotak.forEach((el) => el.setAttribute('autocomplete', 'off'));
+    input.setAttribute('autocomplete', 'off');
 
     let timer = null;
     let pembatal = null;
@@ -132,25 +124,18 @@ function init() {
         }
     }
 
-    kotak.forEach((el) => {
-        el.addEventListener('input', () => {
-            // Kedua kotak menampilkan pencarian yang sama, jadi nilainya
-            // dicerminkan agar tidak ada yang menampilkan kata kunci basi.
-            kotak.forEach((lain) => {
-                if (lain !== el) lain.value = el.value;
-            });
-            clearTimeout(timer);
-            timer = setTimeout(cari, JEDA);
-        });
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(cari, JEDA);
+    });
 
-        // Enter di kolom cari: jalankan sekarang, jangan muat ulang halaman
-        // penuh untuk hasil yang sudah ada di layar.
-        el.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter') return;
-            e.preventDefault();
-            clearTimeout(timer);
-            cari();
-        });
+    // Enter di kolom cari: jalankan sekarang, jangan muat ulang halaman penuh
+    // untuk hasil yang sudah ada di layar.
+    input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        clearTimeout(timer);
+        cari();
     });
 }
 
