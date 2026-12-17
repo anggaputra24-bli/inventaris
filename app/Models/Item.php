@@ -43,6 +43,29 @@ class Item extends Model
     }
 
     /**
+     * Filter daftar barang: pencarian nama/kode, kategori, dan stok menipis.
+     *
+     * Dipakai bersama oleh halaman daftar dan fitur export. Kalau logikanya
+     * disalin ke dua tempat, cepat atau lambat keduanya akan berbeda dan
+     * hasil export tidak lagi sama dengan yang dilihat di layar.
+     *
+     * @param  array{q?: ?string, category?: mixed, low?: mixed}  $filters
+     */
+    public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when(filled($filters['q'] ?? null), function (Builder $q) use ($filters) {
+                $term = trim((string) $filters['q']);
+                $q->where(fn (Builder $w) => $w->where('name', 'like', "%{$term}%")
+                    ->orWhere('code', 'like', "%{$term}%"));
+            })
+            ->when(filled($filters['category'] ?? null),
+                fn (Builder $q) => $q->where('category_id', (int) $filters['category']))
+            ->when(filter_var($filters['low'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                fn (Builder $q) => $q->lowStock());
+    }
+
+    /**
      * Satu-satunya cara mengubah stok: lewat transaksi masuk/keluar.
      * Dibungkus DB transaction + lock supaya aman kalau diinput bersamaan.
      */

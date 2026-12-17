@@ -4,6 +4,7 @@
         <x-page-header title="Riwayat Transaksi" icon="plus" :icon-href="route('transactions.create')">
             <a href="{{ route('transactions.create', ['type' => 'in']) }}" class="btn-in"><x-icon name="in" class="h-4 w-4" /> Barang masuk</a>
             <a href="{{ route('transactions.create', ['type' => 'out']) }}" class="btn-out"><x-icon name="out" class="h-4 w-4" /> Barang keluar</a>
+            <x-export-menu :route="route('reports.transactions')" :params="request()->only('type', 'item', 'from', 'to')" />
         </x-page-header>
     </x-slot>
 

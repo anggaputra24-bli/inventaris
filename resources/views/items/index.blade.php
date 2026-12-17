@@ -2,6 +2,7 @@
     <x-slot name="title">Barang</x-slot>
     <x-slot name="header">
         <x-page-header title="Daftar Barang" :icon="auth()->user()->isAdmin() ? 'plus' : null" :icon-href="auth()->user()->isAdmin() ? route('items.create') : null">
+            <x-export-menu :route="route('reports.items')" :params="request()->only('q', 'category', 'low')" />
             <a href="{{ route('items.index', ['low' => 1]) }}" class="icon-btn" title="Stok menipis"><x-icon name="warning" /></a>
         </x-page-header>
     </x-slot>

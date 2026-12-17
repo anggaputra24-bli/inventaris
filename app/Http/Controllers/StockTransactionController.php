@@ -20,11 +20,10 @@ class StockTransactionController extends Controller
             'to' => ['nullable', 'date'],
         ]);
 
+        // Filternya tinggal di StockTransaction::scopeFilter supaya dipakai
+        // persis sama oleh fitur export (lihat ReportController).
         $transactions = StockTransaction::with(['item', 'user'])
-            ->when($filters['type'] ?? null, fn ($q, $type) => $q->where('type', $type))
-            ->when($filters['item'] ?? null, fn ($q, $item) => $q->where('item_id', $item))
-            ->when($filters['from'] ?? null, fn ($q, $from) => $q->whereDate('date', '>=', $from))
-            ->when($filters['to'] ?? null, fn ($q, $to) => $q->whereDate('date', '<=', $to))
+            ->filter($filters)
             ->latest('date')
             ->latest('id')
             ->paginate(20)

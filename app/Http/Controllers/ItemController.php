@@ -15,13 +15,10 @@ class ItemController extends Controller
 {
     public function index(Request $request): View
     {
+        // Filternya tinggal di Item::scopeFilter supaya dipakai persis sama
+        // oleh fitur export (lihat ReportController).
         $items = Item::with('category')
-            ->when($request->filled('q'), function ($query) use ($request) {
-                $q = $request->string('q');
-                $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('code', 'like', "%{$q}%"));
-            })
-            ->when($request->filled('category'), fn ($query) => $query->where('category_id', $request->integer('category')))
-            ->when($request->boolean('low'), fn ($query) => $query->lowStock())
+            ->filter($request->only('q', 'category', 'low'))
             ->orderBy('code')
             ->paginate(15)
             ->withQueryString();
