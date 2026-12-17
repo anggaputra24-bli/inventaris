@@ -53,7 +53,7 @@
             </div>
             <div class="relative mt-4 overflow-x-auto" data-loading-target>
                 <table class="data-table">
-                    <thead><tr><th>Tanggal</th><th>Jenis</th><th class="!text-right">Jumlah</th><th>Oleh</th><th>Keterangan</th></tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Jenis</th><th class="!text-right">Jumlah</th><th>Oleh</th><th>Keterangan</th><th></th></tr></thead>
                     <tbody data-stagger="30">
                         @forelse ($transactions as $trx)
                             <tr>
@@ -62,9 +62,16 @@
                                 <td class="text-right font-medium">{{ $trx->type === 'in' ? '+' : '−' }}{{ $trx->quantity }}</td>
                                 <td><span class="flex items-center gap-2"><x-avatar :name="$trx->user->name" size="sm" /> {{ $trx->user->name }}</span></td>
                                 <td class="!whitespace-normal min-w-[12rem] text-slate-400">{{ $trx->note ?: '-' }}</td>
+                                <td class="text-right">
+                                    <a href="{{ route('transactions.create', ['koreksi' => $trx->id]) }}"
+                                       class="inline-flex rounded-lg p-1.5 text-slate-400 transition hover:scale-110 hover:bg-white hover:text-brand-600"
+                                       title="Koreksi: catat transaksi kebalikannya">
+                                        <x-icon name="undo" class="h-4 w-4" />
+                                    </a>
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="py-10 text-center text-slate-400">Belum ada transaksi.</td></tr>
+                            <tr><td colspan="6" class="py-10 text-center text-slate-400">Belum ada transaksi.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -37,12 +37,35 @@ class StockTransactionController extends Controller
 
     public function create(Request $request): View
     {
-        $type = $request->query('type') === StockTransaction::OUT ? StockTransaction::OUT : StockTransaction::IN;
+        /*
+         * Mode koreksi.
+         *
+         * Riwayat transaksi sengaja tidak bisa diedit atau dihapus supaya jejak
+         * auditnya utuh. Konsekuensinya, salah input dibetulkan dengan mencatat
+         * transaksi kebalikannya - dan sebelumnya staf harus menyusun sendiri
+         * lawan transaksinya. Tombol "Koreksi" hanya menyiapkan formulir itu.
+         *
+         * Yang dikirim lewat URL cuma ID transaksi aslinya. Arah, jumlah, dan
+         * keterangan diturunkan di server dari transaksi itu, jadi tidak ada yang
+         * bisa diubah-ubah lewat query string.
+         */
+        $dikoreksi = $request->filled('koreksi')
+            ? StockTransaction::with('item')->find($request->integer('koreksi'))
+            : null;
+
+        if ($dikoreksi) {
+            $type = $dikoreksi->type === StockTransaction::IN ? StockTransaction::OUT : StockTransaction::IN;
+            $selectedItem = $dikoreksi->item_id;
+        } else {
+            $type = $request->query('type') === StockTransaction::OUT ? StockTransaction::OUT : StockTransaction::IN;
+            $selectedItem = $request->integer('item') ?: null;
+        }
 
         return view('transactions.form', [
             'type' => $type,
             'items' => Item::orderBy('name')->get(['id', 'code', 'name', 'stock', 'unit']),
-            'selectedItem' => $request->integer('item') ?: null,
+            'selectedItem' => $selectedItem,
+            'dikoreksi' => $dikoreksi,
         ]);
     }
 

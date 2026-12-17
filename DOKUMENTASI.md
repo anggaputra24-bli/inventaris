@@ -21,6 +21,7 @@ selalu punya jejak siapa, kapan, dan berapa.
 | CSS | Tailwind CSS | ^3.1 |
 | JS interaktif | Alpine.js | ^3.4 |
 | Build tool | Vite | ^7.0 |
+| PDF | barryvdh/laravel-dompdf | ^3.1 |
 | Testing | PHPUnit | ^11.5 |
 
 Bahasa antarmuka Indonesia (`APP_LOCALE=id`, paket `laravel-lang/common`).
@@ -114,8 +115,12 @@ root project.
 php artisan test              # atau: composer test
 ```
 
-Status saat ini: **42 test lolos, 128 assertion.** Test memakai SQLite
+Status saat ini: **47 test lolos, 145 assertion.** Test memakai SQLite
 in-memory (lihat `phpunit.xml`), jadi tidak menyentuh database MySQL-mu.
+
+Setiap `<env>` di `phpunit.xml` memakai `force="true"`. Tanpa itu PHPUnit tidak
+menimpa variabel environment yang sudah ada, sehingga test bisa diam-diam jatuh
+ke database asli dan `RefreshDatabase` akan menghapusnya.
 
 ---
 
@@ -132,6 +137,7 @@ d:/inventaris
 │   │   │   ├── CategoryController.php     # CRUD kategori
 │   │   │   ├── StockTransactionController.php  # catat & lihat transaksi
 │   │   │   ├── UserController.php         # kelola akun (khusus admin)
+│   │   │   ├── ReportController.php        # export CSV & PDF
 │   │   │   └── ProfileController.php      # ubah profil sendiri
 │   │   ├── Middleware/
 │   │   │   └── EnsureUserIsAdmin.php      # alias "admin", 403 kalau bukan admin
@@ -170,6 +176,8 @@ d:/inventaris
 │       ├── layouts/app.blade.php          # layout utama (sidebar + topbar)
 │       ├── layouts/guest.blade.php        # layout halaman login
 │       ├── components/                    # komponen Blade kecil (avatar, modal, icon, dll)
+│       │     stock-chart (grafik SVG) · export-menu · skeleton
+│       ├── reports/                       # template PDF (CSS sendiri, bukan Tailwind)
 │       ├── auth/                          # halaman login & reset password
 │       ├── dashboard.blade.php
 │       ├── items/      (index, show, form)
@@ -188,6 +196,7 @@ d:/inventaris
 │   ├── Feature/InventoryTest.php          # 8 test: CRUD barang & kategori, hak akses
 │   ├── Feature/StockTransactionTest.php   # 7 test: masuk/keluar, stok kurang, filter
 │   ├── Feature/UserManagementTest.php     # 6 test: kelola akun, proteksi diri sendiri
+│   ├── Feature/CorrectionTest.php         # 5 test: koreksi transaksi
 │   ├── Feature/Auth/                      # test bawaan Breeze
 │   └── Unit/
 │
@@ -282,6 +291,7 @@ dihapus selama masih dipakai. Ini yang menjaga riwayat tetap utuh.
 | DELETE | `/categories/{id}` | `categories.destroy` | **admin** |
 | GET | `/transactions` | `transactions.index` | admin + staf |
 | GET | `/transactions/create` | `transactions.create` | admin + staf |
+| GET | `/transactions/create?koreksi={id}` | — | admin + staf (form koreksi) |
 | POST | `/transactions` | `transactions.store` | admin + staf |
 | GET | `/users` | `users.index` | **admin** |
 | GET | `/users/create` | `users.create` | **admin** |
@@ -289,6 +299,8 @@ dihapus selama masih dipakai. Ini yang menjaga riwayat tetap utuh.
 | GET | `/users/{user}/edit` | `users.edit` | **admin** |
 | PUT/PATCH | `/users/{user}` | `users.update` | **admin** |
 | DELETE | `/users/{user}` | `users.destroy` | **admin** |
+| GET | `/laporan/barang` | `reports.items` | admin + staf |
+| GET | `/laporan/transaksi` | `reports.transactions` | admin + staf |
 | GET/PATCH | `/profile` | `profile.edit` / `profile.update` | admin + staf |
 | — | `/login`, `/logout`, `/forgot-password`, … | | lihat `routes/auth.php` |
 | GET | `/up` | — | health check bawaan Laravel |
@@ -312,6 +324,8 @@ ini khusus admin.`
 | Catat transaksi masuk/keluar | ✅ | ✅ |
 | Lihat riwayat transaksi | ✅ | ✅ |
 | Ubah profil sendiri | ✅ | ✅ |
+| Export laporan (CSV & PDF) | ✅ | ✅ |
+| Koreksi transaksi | ✅ | ✅ |
 | Tambah/ubah/hapus barang | ✅ | ❌ |
 | Kelola kategori | ✅ | ❌ |
 | Kelola akun pengguna | ✅ | ❌ |
@@ -435,6 +449,7 @@ APP_ENV=local
 APP_KEY=base64:...          # dibuat oleh php artisan key:generate
 APP_DEBUG=true              # WAJIB false di produksi
 APP_URL=http://localhost
+APP_TIMEZONE=Asia/Jakarta   # WAJIB: kalau UTC, jam meleset 7 jam
 APP_LOCALE=id
 
 DB_CONNECTION=mysql
@@ -482,10 +497,87 @@ File `.env` tidak ikut ke repository. Patokannya ada di `.env.example`.
 | Halaman 403 "khusus admin" | Login dengan akun berrole `admin` |
 | Perubahan config tidak terbaca | `php artisan optimize:clear` |
 | Port 8000 sudah dipakai | `php artisan serve --port=8001` |
+| Jam di aplikasi meleset 7 jam | `APP_TIMEZONE=Asia/Jakarta` belum ada di `.env`, lalu `php artisan config:clear` |
+| Transaksi hari ini ditolak di pagi buta | Sama: timezone masih UTC |
+| CSV berantakan di Excel | Buka lewat Excel (bukan Notepad). Berkasnya sudah ber-BOM UTF-8 dan pemisah titik koma |
+| Butuh .xlsx asli, bukan CSV | Aktifkan `extension=zip` di `C:\xampp\php\php.ini`, lalu pasang `maatwebsite/excel` |
 
 ---
 
-## 11. Sistem Animasi UI
+## 11. Export Laporan
+
+Dua titik export, keduanya di tombol **Export** pada pojok kanan halaman:
+
+| Halaman | CSV | PDF |
+|---|---|---|
+| Daftar Barang | `/laporan/barang?format=csv` | `?format=pdf` |
+| Riwayat Transaksi | `/laporan/transaksi?format=csv` | `?format=pdf` |
+
+**Filter yang sedang aktif ikut terbawa.** Kalau layar sedang menampilkan
+"kategori ATK + stok menipis", itu juga isi berkas yang terunduh. Jaminannya
+bukan dari kode yang disalin dua kali, melainkan dari `scopeFilter()` di
+`Item` dan `StockTransaction` yang dipakai bersama oleh halaman daftar dan
+`ReportController`.
+
+**Kenapa CSV, bukan .xlsx?** PhpSpreadsheet (di balik `maatwebsite/excel`)
+butuh ekstensi PHP `zip`, yang di XAMPP ini nonaktif. CSV dibuka langsung oleh
+Excel, tidak menambah dependency, dan di-stream baris per baris sehingga export
+ribuan baris tidak menghabiskan memori. Berkasnya memakai BOM UTF-8 dan pemisah
+titik koma supaya huruf beraksen dan kolomnya benar di Excel versi Indonesia.
+
+Kalau nanti `.xlsx` asli memang dibutuhkan: aktifkan `extension=zip` di
+`C:\xampp\php\php.ini` (hapus tanda `;`), lalu pasang `maatwebsite/excel`.
+
+PDF dibuat dengan dompdf, lengkap dengan kop, ringkasan angka, dan nomor
+halaman. Templatenya di `resources/views/reports/` memakai CSS sendiri — dompdf
+tidak menjalankan build frontend, jadi Tailwind tidak berlaku di sana.
+
+---
+
+## 12. Grafik Pergerakan Stok
+
+Grouped column SVG di dashboard, 14 hari terakhir, dirender di server. Tanpa
+library chart: nol tambahan di bundle JS dan tetap tampil walau JS mati.
+
+Keputusan yang perlu diketahui sebelum mengubahnya:
+
+- **Satu sumbu Y saja.** Masuk dan keluar mengukur hal yang sama, jadi tidak ada
+  alasan memakai sumbu ganda — dan sumbu ganda gampang mengarang korelasi yang
+  tidak ada di datanya.
+- **Warna mengikuti semantik aplikasi**: emerald = masuk, orange = keluar, sama
+  seperti badge dan tombol. Pasangan ini lolos uji colorblind (deutan ΔE 11,5;
+  penglihatan normal ΔE 28,4), tetapi kontrasnya terhadap latar putih di bawah
+  3:1. Karena itu ada **"Lihat angkanya"** di bawah grafik yang membuka tabel
+  berisi nilai lengkap — nilainya tidak pernah hanya bergantung pada warna.
+- **Jumlah tick sumbu Y boleh 4 atau 5**, dipilih yang paling pas. Dengan 4 tick
+  mati, puncak 47 akan memaksa batas sumbu ke 80 dan separuh bidang grafik
+  terbuang.
+- **Hari tanpa transaksi tetap digambar** sebagai slot kosong, supaya jarak
+  antarbatang tidak berbohong soal waktu.
+
+---
+
+## 13. Koreksi Transaksi
+
+Riwayat tidak bisa diedit atau dihapus — itu disengaja (lihat §15). Tombol
+koreksi (ikon panah balik) di setiap baris riwayat tidak melanggar aturan itu;
+ia hanya **menyiapkan formulir transaksi kebalikannya**.
+
+Alurnya: klik koreksi pada transaksi "Keluar 2 pcs Mouse Wireless" → form
+terbuka sebagai **Barang Masuk 2 pcs Mouse Wireless**, dengan keterangan
+`Koreksi transaksi #22 (Keluar 2 pcs, 17 Des 2026)` sudah terisi. Setelah
+disimpan, stok kembali seperti semula dan **kedua catatan tetap terlihat**.
+
+Yang dikirim lewat URL hanya ID transaksi aslinya (`?koreksi=22`). Arah, jumlah,
+dan keterangan diturunkan di server dari transaksi itu, jadi tidak bisa
+dimanipulasi lewat query string.
+
+Koreksi tetap tunduk pada aturan stok: membatalkan pemasukan 10 unit yang
+8 unitnya sudah terpakai akan ditolak, karena stok tidak boleh minus.
+
+---
+
+## 14. Sistem Animasi UI
 
 Animasi didefinisikan terpusat, bukan ditempel per halaman.
 
@@ -526,7 +618,7 @@ bukan sekadar animasinya dipercepat, tapi memang tidak pernah disembunyikan.
 
 ---
 
-## 12. Ringkasan Keputusan Desain
+## 15. Ringkasan Keputusan Desain
 
 Beberapa hal yang sengaja dibuat begitu, bukan karena belum sempat dikerjakan:
 
@@ -534,10 +626,14 @@ Beberapa hal yang sengaja dibuat begitu, bukan karena belum sempat dikerjakan:
    Konsekuensinya, angka stok di `items.stock` selalu bisa ditelusuri ke
    kumpulan baris di `stock_transactions`.
 2. **Transaksi tidak bisa diedit atau dihapus.** Riwayat bersifat *append-only*;
-   koreksi dilakukan dengan transaksi kebalikannya.
+   koreksi dilakukan dengan transaksi kebalikannya (§13). Tombol koreksi hanya
+   menyiapkan formulirnya — ia tidak menghapus apa pun.
 3. **Stok awal pun berupa transaksi masuk.** Supaya aturan nomor 1 tidak punya
    pengecualian.
 4. **`restrictOnDelete` di semua foreign key.** Database ikut menjaga, tidak
    hanya kode aplikasi.
 5. **Dua role saja.** Cukup untuk membedakan "yang mengatur data master" dan
    "yang mencatat keluar-masuk barang"; tidak perlu sistem permission penuh.
+6. **Export mengikuti filter layar.** Supaya "export" tidak pernah berarti data
+   lain, logika filternya dipakai bersama lewat `scopeFilter()` di model — bukan
+   disalin ke dua tempat yang cepat atau lambat akan berbeda.

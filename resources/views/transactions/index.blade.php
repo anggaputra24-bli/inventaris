@@ -43,7 +43,7 @@
     <h2 class="section-title mt-10" data-reveal>Semua Transaksi <span class="text-slate-400">(<span data-countup="{{ $transactions->total() }}">{{ $transactions->total() }}</span>)</span></h2>
     <div class="relative mt-4 overflow-x-auto" data-loading-target>
         <table class="data-table">
-            <thead><tr><th>Nama barang</th><th>Dicatat oleh</th><th>Tanggal</th><th>Jenis</th><th class="!text-right">Jumlah</th><th>Keterangan</th></tr></thead>
+            <thead><tr><th>Nama barang</th><th>Dicatat oleh</th><th>Tanggal</th><th>Jenis</th><th class="!text-right">Jumlah</th><th>Keterangan</th><th></th></tr></thead>
             <tbody data-stagger="30">
                 @forelse ($transactions as $trx)
                     <tr>
@@ -63,9 +63,17 @@
                         <td><x-trx-badge :type="$trx->type" /></td>
                         <td class="whitespace-nowrap text-right font-medium">{{ $trx->type === 'in' ? '+' : '−' }}{{ $trx->quantity }} {{ $trx->item->unit }}</td>
                         <td class="!whitespace-normal min-w-[12rem] text-slate-400">{{ $trx->note ?: '-' }}</td>
+                        <td class="text-right">
+                            {{-- Riwayat tidak bisa diedit/dihapus. Koreksi = mencatat lawannya. --}}
+                            <a href="{{ route('transactions.create', ['koreksi' => $trx->id]) }}"
+                               class="inline-flex rounded-lg p-1.5 text-slate-400 transition hover:scale-110 hover:bg-white hover:text-brand-600"
+                               title="Koreksi: catat transaksi kebalikannya">
+                                <x-icon name="undo" class="h-4 w-4" />
+                            </a>
+                        </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="py-10 text-center text-slate-400">Tidak ada transaksi yang cocok.</td></tr>
+                    <tr><td colspan="7" class="py-10 text-center text-slate-400">Tidak ada transaksi yang cocok.</td></tr>
                 @endforelse
             </tbody>
         </table>
