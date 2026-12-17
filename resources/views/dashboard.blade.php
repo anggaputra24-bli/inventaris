@@ -55,6 +55,11 @@
         </a>
     </div>
 
+    {{-- ===== Grafik pergerakan stok ===== --}}
+    <div class="mt-12">
+        <x-stock-chart :movement="$movement" />
+    </div>
+
     {{-- ===== Barang stok menipis ===== --}}
     @if ($lowStockItems->isNotEmpty())
         <h2 class="section-title mt-12" data-reveal>Perlu Diisi Ulang</h2>
