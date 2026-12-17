@@ -10,6 +10,13 @@
         @endif
     </div>
     @if ($slot->isNotEmpty())
-        <div class="anim-fade-up anim-delay-2 flex flex-wrap items-center gap-2">{{ $slot }}</div>
+        {{--
+            relative z-20: .anim-fade-up memakai animation-fill-mode both, jadi
+            transform-nya menetap dan membuat stacking context permanen. Tanpa
+            z-index di sini, dropdown Export (z-50) terkurung di dalamnya dan
+            tertimpa konten halaman yang berada setelahnya di urutan DOM.
+            z-20 dipilih agar tetap di bawah overlay sidebar mobile (z-30).
+        --}}
+        <div class="anim-fade-up anim-delay-2 relative z-20 flex flex-wrap items-center gap-2">{{ $slot }}</div>
     @endif
 </div>
