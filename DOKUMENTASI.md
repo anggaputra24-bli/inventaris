@@ -360,6 +360,37 @@ Mendukung tiga filter yang bisa digabung dan tetap menempel di pagination
 
 Diurutkan berdasarkan `code`, 15 baris per halaman.
 
+**Pencarian langsung (live search).** Khusus kolom cari, hasil diperbarui sambil
+mengetik tanpa menekan **Terapkan** dan tanpa memuat ulang halaman. Filter
+kategori dan "stok menipis" tetap butuh Terapkan seperti biasa.
+
+Cara kerjanya ada di `resources/js/live-search.js`:
+
+1. Setiap ketukan tombol di-*debounce* 300 ms, lalu URL yang sama persis dengan
+   hasil Terapkan di-`fetch`.
+2. Potongan HTML ber-atribut `[data-search-results]` dari respons itu menggantikan
+   isi area hasil. Karena yang dipakai render server yang sama, tampilan live
+   search dijamin identik dengan hasil submit biasa — tidak ada endpoint JSON
+   terpisah dan tidak ada tabel yang dirakit ulang di sisi klien.
+3. URL ikut diperbarui lewat `history.replaceState`, jadi refresh dan bookmark
+   tetap menunjuk hasil yang sedang dilihat. `pushState` tidak dipakai karena
+   akan menumpuk satu entri riwayat per ketukan tombol.
+4. Tautan **Export** ditulis ulang mengikuti filter yang aktif. Tanpa langkah ini
+   tautan itu akan membawa filter lama dan mengunduh laporan yang salah diam-diam.
+5. Permintaan lama dibatalkan (`AbortController`) supaya balasan yang datang
+   terlambat tidak menimpa hasil yang lebih baru.
+
+Kotak cari di header ikut hidup di halaman ini dan nilainya dicerminkan dengan
+kolom filter. URL tetap dibangun dari form filter, bukan dari kotak header —
+kalau sebaliknya, mengetik di header akan diam-diam membuang filter kategori
+yang sedang aktif, karena form header hanya memuat `q`.
+
+Ini peningkatan bertahap: form tetap form GET biasa. Kalau JavaScript mati atau
+`fetch` gagal (offline, sesi habis), kode jatuh kembali ke submit biasa sehingga
+tombol Terapkan bekerja persis seperti sebelumnya. Di halaman selain Daftar
+Barang, `[data-search-results]` tidak ada sehingga kotak cari header kembali
+menjadi form GET yang mengarah ke daftar barang.
+
 ### 7.3 Tambah Barang (`ItemController@store`)
 
 Barang baru boleh diisi **stok awal**. Nilai itu tidak ditulis langsung ke kolom

@@ -8,3 +8,4 @@ Alpine.start();
 
 // Animasi UI/UX (scroll reveal, stagger, count up, skeleton loading).
 import './animations';
+import './live-search';

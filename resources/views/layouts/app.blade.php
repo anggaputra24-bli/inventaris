@@ -54,7 +54,7 @@
                         <span class="text-xl font-semibold text-brand-600">Inventaris</span>
                     </a>
 
-                    <form method="GET" action="{{ route('items.index') }}" class="hidden md:block flex-1 max-w-md lg:ms-10">
+                    <form method="GET" action="{{ route('items.index') }}" class="hidden md:block flex-1 max-w-md lg:ms-10" data-live-search-input>
                         <label class="relative block">
                             <x-icon name="search" class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <input type="search" name="q" value="{{ request()->routeIs('items.index') ? request('q') : '' }}" placeholder="Cari barang..."

@@ -7,7 +7,7 @@
         </x-page-header>
     </x-slot>
 
-    <form method="GET" class="flex flex-wrap items-end gap-3" data-stagger="55" data-loading-form>
+    <form method="GET" class="flex flex-wrap items-end gap-3" data-stagger="55" data-loading-form data-live-search>
         <div class="min-w-[220px] grow">
             <span class="eyebrow">Cari</span>
             <div class="relative mt-1.5">
@@ -34,6 +34,12 @@
         @endif
     </form>
 
+    {{--
+        data-search-results: potongan yang ditukar oleh live-search.js saat
+        mengetik di kolom Cari. Jumlah, tabel, dan pagination ikut di dalamnya
+        supaya ketiganya selalu sinkron.
+    --}}
+    <div data-search-results aria-live="polite">
     <h2 class="section-title mt-10" data-reveal>Semua Barang <span class="text-slate-400">(<span data-countup="{{ $items->total() }}">{{ $items->total() }}</span>)</span></h2>
     <div class="relative mt-4 overflow-x-auto" data-loading-target>
         <table class="data-table">
@@ -77,4 +83,5 @@
         </table>
     </div>
     <div class="mt-6" data-reveal>{{ $items->links() }}</div>
+    </div>
 </x-app-layout>
